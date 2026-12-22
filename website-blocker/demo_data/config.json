@@ -1,0 +1,81 @@
+{
+  "blocking_enabled": true,
+  "custom_presets": {},
+  "sites": [
+    {
+      "daily_limit_minutes": null,
+      "domain": "facebook.com",
+      "enabled": true,
+      "schedule": null
+    },
+    {
+      "daily_limit_minutes": null,
+      "domain": "instagram.com",
+      "enabled": true,
+      "schedule": null
+    },
+    {
+      "daily_limit_minutes": null,
+      "domain": "linkedin.com",
+      "enabled": false,
+      "schedule": null
+    },
+    {
+      "daily_limit_minutes": null,
+      "domain": "news.ycombinator.com",
+      "enabled": true,
+      "schedule": {
+        "days": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "end": "18:00",
+        "start": "09:00"
+      }
+    },
+    {
+      "daily_limit_minutes": null,
+      "domain": "reddit.com",
+      "enabled": true,
+      "schedule": null
+    },
+    {
+      "daily_limit_minutes": null,
+      "domain": "snapchat.com",
+      "enabled": true,
+      "schedule": null
+    },
+    {
+      "daily_limit_minutes": null,
+      "domain": "tiktok.com",
+      "enabled": true,
+      "schedule": null
+    },
+    {
+      "daily_limit_minutes": null,
+      "domain": "twitter.com",
+      "enabled": true,
+      "schedule": null
+    },
+    {
+      "daily_limit_minutes": null,
+      "domain": "x.com",
+      "enabled": true,
+      "schedule": null
+    },
+    {
+      "daily_limit_minutes": 30,
+      "domain": "youtube.com",
+      "enabled": true,
+      "schedule": null
+    }
+  ],
+  "usage": {
+    "2026-12-21": {
+      "youtube.com": 12.0
+    }
+  }
+}

@@ -1,0 +1,37 @@
+127.0.0.1 localhost
+::1 localhost
+
+# >>> website-blocker start (managed by Website Blocker - do not edit) >>>
+127.0.0.1 facebook.com
+::1 facebook.com
+127.0.0.1 www.facebook.com
+::1 www.facebook.com
+127.0.0.1 instagram.com
+::1 instagram.com
+127.0.0.1 www.instagram.com
+::1 www.instagram.com
+127.0.0.1 reddit.com
+::1 reddit.com
+127.0.0.1 www.reddit.com
+::1 www.reddit.com
+127.0.0.1 snapchat.com
+::1 snapchat.com
+127.0.0.1 www.snapchat.com
+::1 www.snapchat.com
+127.0.0.1 tiktok.com
+::1 tiktok.com
+127.0.0.1 www.tiktok.com
+::1 www.tiktok.com
+127.0.0.1 twitter.com
+::1 twitter.com
+127.0.0.1 www.twitter.com
+::1 www.twitter.com
+127.0.0.1 x.com
+::1 x.com
+127.0.0.1 www.x.com
+::1 www.x.com
+127.0.0.1 youtube.com
+::1 youtube.com
+127.0.0.1 www.youtube.com
+::1 www.youtube.com
+# <<< website-blocker end <<<
