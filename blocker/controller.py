@@ -8,16 +8,16 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Dict, List, Optional, Set
 
-from .config import ConfigStore, InvalidDomainError, Schedule, Settings, Site, normalize_domain
-from .hosts import HostsManager
+from .config import ConfigStore, Schedule, Settings, Site
 from .notifier import Notifier
+from .proxy import blocked_domain_for_host
 from .scheduler import domains_to_block, remaining_minutes
 
 WARN_BEFORE_MINUTES = 1.0
 
 
 class Controller:
-    def __init__(self, store: ConfigStore, hosts: HostsManager, notifier: Notifier):
+    def __init__(self, store: ConfigStore, hosts, notifier: Notifier):
         self.store = store
         self.hosts = hosts
         self.notifier = notifier
@@ -147,11 +147,7 @@ class Controller:
     def match_blocked(self, host: str) -> Optional[str]:
         """Map a requested host (e.g. ``www.facebook.com``) to a currently
         blocked domain, or None."""
-        try:
-            host = normalize_domain(host)
-        except InvalidDomainError:
-            return None
-        return host if host in self.blocked else None
+        return blocked_domain_for_host(host, self.blocked)
 
     def handle_visit(self, domain: str) -> bool:
         return self.notifier.notify(

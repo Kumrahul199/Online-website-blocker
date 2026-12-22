@@ -73,6 +73,7 @@ def test_visit_alerts_are_rate_limited(setup):
     c.add_site("facebook.com")
     c.sync(T0)
     assert c.match_blocked("www.facebook.com") == "facebook.com"
+    assert c.match_blocked("m.facebook.com") == "facebook.com"
     assert c.match_blocked("google.com") is None
     assert c.handle_visit("facebook.com") is True
     assert c.handle_visit("facebook.com") is False  # within cooldown

@@ -12,7 +12,7 @@ from typing import Optional
 from .config import ConfigStore, InvalidDomainError, Schedule
 from .controller import Controller
 from .hosts import HostsPermissionError
-from .scheduler import describe, remaining_minutes
+from .system_proxy import SystemProxyError
 
 TICK_MS = 15_000  # re-evaluate schedules and count allowance time
 POLL_MS = 200  # drain alerts coming from background threads
@@ -86,72 +86,77 @@ class BlockerApp:
         self.c = controller
         self.alerts = alerts
         root.title("Online Website Blocker")
-        root.geometry("860x600")
-        root.minsize(720, 480)
+        root.geometry("640x460")
+        root.minsize(520, 380)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         self._build(mode_text, visit_text)
         self.refresh()
+        # System Tk 8.5 on macOS leaves a blank window unless it is redrawn
+        # after the widgets exist, and themed ttk widgets often never paint.
+        root.update_idletasks()
+        root.deiconify()
+        root.lift()
+        try:
+            root.focus_force()
+        except tk.TclError:
+            pass
+        self.entry.focus_set()
         self.root.after(100, self.tick)
         self.root.after(POLL_MS, self.poll_alerts)
 
     # ----- layout ------------------------------------------------------
+    def _button(self, parent, text, command):
+        # System Tk 8.5 on macOS ignores custom button colors and can hide
+        # white text, so these stay native buttons with dark labels.
+        return tk.Button(
+            parent, text=text, command=command, padx=12, pady=6,
+            font=("Helvetica", 13, "bold"))
+
     def _build(self, mode_text: str, visit_text: str):
-        style = ttk.Style(self.root)
-        style.configure("Treeview", rowheight=24)
-        outer = ttk.Frame(self.root, padding=10)
+        # System Tk 8.5 on this Mac draws buttons, but custom Label/Entry/Listbox
+        # colors make those widgets disappear. Use default colors and sunken borders.
+        outer = tk.Frame(self.root, padx=16, pady=14)
         outer.pack(fill="both", expand=True)
 
-        top = ttk.Frame(outer)
-        top.pack(fill="x")
-        ttk.Label(top, text="Website:").pack(side="left")
-        self.entry = ttk.Entry(top, width=32)
-        self.entry.pack(side="left", padx=4)
+        tk.Label(outer, text="Paste a URL or domain",
+                 font=("Helvetica", 16, "bold")).pack(anchor="w")
+        tk.Label(outer, text="Click Block to block it. Select a site and click Stop to unblock it.").pack(
+            anchor="w", pady=(2, 10))
+
+        row = tk.Frame(outer)
+        row.pack(fill="x")
+        tk.Label(row, text="URL:").pack(side="left")
+        self.entry = tk.Entry(row, width=36, font=("Helvetica", 14), relief=tk.SUNKEN, bd=2)
+        self.entry.pack(side="left", fill="x", expand=True, padx=6, ipady=4)
         self.entry.bind("<Return>", lambda _e: self.add_site())
-        ttk.Button(top, text="Add", command=self.add_site).pack(side="left")
+        self._button(row, "Paste", self.paste_clipboard).pack(side="left", padx=(4, 0))
+        self._button(row, "Block", self.add_site).pack(side="left", padx=(4, 0))
 
-        ttk.Label(top, text="   Preset:").pack(side="left")
-        self.preset = tk.StringVar()
-        self.preset_box = ttk.Combobox(top, textvariable=self.preset, state="readonly", width=18)
-        self.preset_box.pack(side="left", padx=4)
-        ttk.Button(top, text="Add preset", command=self.apply_preset).pack(side="left")
+        tk.Label(outer, text="Blocked sites", font=("Helvetica", 13, "bold")).pack(
+            anchor="w", pady=(14, 6))
 
-        self.enabled_var = tk.BooleanVar(value=self.c.settings.blocking_enabled)
-        ttk.Checkbutton(top, text="Blocking enabled", variable=self.enabled_var,
-                        command=self.toggle_blocking).pack(side="right")
+        self.listbox = tk.Listbox(outer, font=("Helvetica", 13), relief=tk.SUNKEN, bd=2,
+                                  activestyle="dotbox", height=8)
+        self.listbox.pack(fill="both", expand=True)
+        self.listbox.bind("<Delete>", lambda _e: self.remove_selected())
+        self.listbox.bind("<BackSpace>", lambda _e: self.remove_selected())
 
-        cols = ("site", "enabled", "schedule", "limit", "status")
-        self.tree = ttk.Treeview(outer, columns=cols, show="headings", selectmode="extended")
-        for col, title, width in [("site", "Website", 220), ("enabled", "On", 50),
-                                  ("schedule", "Schedule", 200), ("limit", "Daily limit", 150),
-                                  ("status", "Status", 160)]:
-            self.tree.heading(col, text=title)
-            self.tree.column(col, width=width, anchor="w")
-        self.tree.pack(fill="both", expand=True, pady=8)
-        self.tree.bind("<Double-1>", lambda _e: self.edit_rules())
-        self.tree.bind("<Delete>", lambda _e: self.remove_selected())
-        self.tree.bind("<BackSpace>", lambda _e: self.remove_selected())
+        actions = tk.Frame(outer)
+        actions.pack(fill="x", pady=(10, 0))
+        self._button(actions, "Stop / Unblock", self.remove_selected).pack(side="left")
+        self._button(actions, "Unblock all", self.unblock_all).pack(side="left", padx=(8, 0))
 
-        actions = ttk.Frame(outer)
-        actions.pack(fill="x")
-        for text, cmd in [("Remove", self.remove_selected), ("Enable / disable", self.toggle_selected),
-                          ("Edit rules...", self.edit_rules), ("Start allowance", self.start_allowance),
-                          ("End allowance", self.end_allowance)]:
-            ttk.Button(actions, text=text, command=cmd).pack(side="left", padx=(0, 4))
-        for text, cmd in [("Import...", self.import_list), ("Export...", self.export_list),
-                          ("Save as preset...", self.save_preset)]:
-            ttk.Button(actions, text=text, command=cmd).pack(side="right", padx=(4, 0))
-
-        log_frame = ttk.LabelFrame(outer, text="Alerts", padding=4)
-        log_frame.pack(fill="x", pady=(8, 0))
-        self.log = tk.Listbox(log_frame, height=5, activestyle="none")
+        tk.Label(outer, text="Activity").pack(anchor="w", pady=(12, 4))
+        self.log = tk.Listbox(outer, height=4, font=("Helvetica", 11), relief=tk.SUNKEN, bd=2,
+                              activestyle="none")
         self.log.pack(fill="x")
 
         self.status = tk.StringVar(value=f"{mode_text}  |  {visit_text}")
-        ttk.Label(outer, textvariable=self.status, foreground="#555").pack(fill="x", pady=(6, 0))
+        tk.Label(outer, textvariable=self.status, anchor="w").pack(fill="x", pady=(8, 0))
 
     # ----- helpers -----------------------------------------------------
     def selected(self):
-        return list(self.tree.selection())
+        return [self.listbox.get(i).split("  —  ", 1)[0] for i in self.listbox.curselection()]
 
     def log_alert(self, title: str, message: str):
         stamp = datetime.now().strftime("%H:%M:%S")
@@ -159,49 +164,49 @@ class BlockerApp:
         self.log.delete(200, "end")
 
     def refresh(self):
-        presets = sorted(self.c.settings.all_presets())
-        self.preset_box["values"] = presets
-        if not self.preset.get() and presets:
-            self.preset.set(presets[0])
         keep = set(self.selected())
-        self.tree.delete(*self.tree.get_children())
+        self.listbox.delete(0, "end")
         for site in self.c.settings.sites:
-            used = self.c.used_today(site.domain)
-            if site.daily_limit_minutes:
-                left = remaining_minutes(site, used)
-                limit = f"{used:.0f}/{site.daily_limit_minutes} min used"
-            else:
-                left, limit = None, "-"
-            if site.domain in self.c.allowances:
-                status = f"Allowed ({left:.0f} min left)"
-            elif site.domain in self.c.blocked:
+            if site.domain in self.c.blocked:
                 status = "Blocked"
             elif not self.c.settings.blocking_enabled:
                 status = "Paused"
             elif not site.enabled:
-                status = "Disabled"
+                status = "Stopped"
             else:
-                status = "Outside schedule"
-            self.tree.insert("", "end", iid=site.domain, values=(
-                site.domain, "Yes" if site.enabled else "No", describe(site), limit, status))
-        for iid in keep & set(self.tree.get_children()):
-            self.tree.selection_add(iid)
+                status = "Not blocking"
+            self.listbox.insert("end", f"{site.domain}  —  {status}")
+        for index in range(self.listbox.size()):
+            domain = self.listbox.get(index).split("  —  ", 1)[0]
+            if domain in keep:
+                self.listbox.selection_set(index)
 
     def sync(self):
         try:
             self.c.sync()
         except HostsPermissionError:
             self.permission_error()
+        except SystemProxyError as exc:
+            messagebox.showerror("Could not update blocking", str(exc))
         self.refresh()
 
     def permission_error(self):
         messagebox.showerror(
             "Admin rights needed",
             f"Website Blocker cannot write {self.c.hosts.path}.\n\n"
-            "Run it with sudo (macOS/Linux) or 'Run as administrator' (Windows), "
-            "or start it with --demo to try it without admin rights.")
+            "Start the app without --hosts to block sites with no password.")
 
     # ----- actions -----------------------------------------------------
+    def paste_clipboard(self):
+        try:
+            text = self.root.clipboard_get()
+        except tk.TclError:
+            messagebox.showinfo("Paste", "Clipboard is empty.")
+            return
+        self.entry.delete(0, "end")
+        self.entry.insert(0, text.strip())
+        self.entry.focus_set()
+
     def add_site(self):
         raw = self.entry.get()
         try:
@@ -211,18 +216,35 @@ class BlockerApp:
             return
         self.entry.delete(0, "end")
         self.sync()
-        self.tree.selection_set(site.domain)
-        self.tree.see(site.domain)
+        for index in range(self.listbox.size()):
+            if self.listbox.get(index).startswith(site.domain + "  —  "):
+                self.listbox.selection_set(index)
+                self.listbox.see(index)
+                break
+        self.log_alert("Blocked", f"{site.domain} is blocked")
 
     def remove_selected(self):
         domains = self.selected()
         if not domains:
             return
-        if not messagebox.askyesno("Remove", f"Remove {len(domains)} site(s) from the block list?"):
+        if not messagebox.askyesno("Unblock", f"Unblock {', '.join(domains)}?"):
             return
         for domain in domains:
             self.c.remove_site(domain)
         self.sync()
+        self.log_alert("Unblocked", ", ".join(domains))
+
+    def unblock_all(self):
+        domains = [site.domain for site in self.c.settings.sites]
+        if not domains:
+            messagebox.showinfo("Unblock", "Nothing is blocked.")
+            return
+        if not messagebox.askyesno("Unblock all", "Stop blocking every site?"):
+            return
+        for domain in domains:
+            self.c.remove_site(domain)
+        self.sync()
+        self.log_alert("Unblocked", "All sites are unblocked")
 
     def toggle_selected(self):
         for domain in self.selected():
@@ -308,6 +330,8 @@ class BlockerApp:
             self.c.tick()
         except HostsPermissionError:
             self.permission_error()
+        except SystemProxyError as exc:
+            messagebox.showerror("Could not update blocking", str(exc))
         self.refresh()
         self.root.after(TICK_MS, self.tick)
 
@@ -328,15 +352,27 @@ class BlockerApp:
         self.root.after(POLL_MS, self.poll_alerts)
 
     def on_close(self):
-        answer = messagebox.askyesnocancel(
-            "Quit", "Keep blocking sites after closing?\n\n"
-            "Yes: blocked sites stay blocked.\nNo: remove all blocks and quit.")
-        if answer is None:
-            return
-        try:
-            self.c.shutdown(unblock_all=not answer)
-        except HostsPermissionError:
-            pass
+        hosts_mode = getattr(self.c.hosts, "flush_dns", None) is not None
+        if hosts_mode:
+            answer = messagebox.askyesnocancel(
+                "Quit", "Keep blocking sites after closing?\n\n"
+                "Yes: blocked sites stay blocked.\nNo: remove all blocks and quit.")
+            if answer is None:
+                return
+            try:
+                self.c.shutdown(unblock_all=not answer)
+            except HostsPermissionError:
+                pass
+        else:
+            if not messagebox.askyesno(
+                    "Quit",
+                    "Blocking stops when this window closes.\n"
+                    "Your block list is saved for next time.\n\nQuit?"):
+                return
+            try:
+                self.c.shutdown(unblock_all=True)
+            except (HostsPermissionError, SystemProxyError):
+                pass
         self.root.destroy()
 
 
