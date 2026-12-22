@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Website Blocker · Rahul Kumar</title>
+<meta name="description" content="A Python desktop app that blocks distracting websites with schedules, daily time limits and alerts — no admin password needed. Try the live demo.">
+<meta property="og:title" content="Online Website Blocker">
+<meta property="og:description" content="Python + Tkinter focus tool: paste a URL, click Block. Schedules, daily limits, presets, notifications. 72 automated tests.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='none' stroke='%234f46e5' stroke-width='4'/><line x1='7' y1='25' x2='25' y2='7' stroke='%234f46e5' stroke-width='4'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f7fb; --surface:#ffffff; --surface-2:#f1f1f7; --text:#15151f; --muted:#5d5d72;
+  --border:#e3e3ee; --accent:#4f46e5; --accent-2:#7c3aed; --accent-soft:#eef0ff;
+  --danger:#dc2626; --danger-soft:#fdecec; --ok:#15803d; --ok-soft:#e8f6ec; --warn:#b45309;
+  --shadow:0 1px 2px rgba(20,20,40,.05),0 8px 24px rgba(20,20,40,.06);
+  --radius:14px; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e0e14; --surface:#17171f; --surface-2:#1f1f2a; --text:#ececf3; --muted:#a0a0b4;
+    --border:#2b2b38; --accent:#8b85ff; --accent-2:#b18cff; --accent-soft:#23224a;
+    --danger:#f87171; --danger-soft:#3a1d1f; --ok:#4ade80; --ok-soft:#173022; --warn:#fbbf24;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,.mono{font-family:var(--mono);font-size:.9em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text)}
+.brand svg{flex:none}
+.navlinks{display:flex;gap:22px;font-size:.93rem}
+.navlinks a{color:var(--muted);white-space:nowrap}
+.brand{white-space:nowrap}
+.navlinks a:hover{color:var(--text);text-decoration:none}
+@media (max-width:640px){.navlinks a:not(.keep){display:none}}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;font-size:.95rem;border:1px solid transparent;cursor:pointer;transition:transform .08s ease,background .15s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{text-decoration:none;filter:brightness(1.08)}
+.btn-ghost{background:var(--surface);border-color:var(--border);color:var(--text)}
+.btn-ghost:hover{text-decoration:none;background:var(--surface-2)}
+.btn-sm{padding:7px 12px;font-size:.85rem;border-radius:8px}
+
+header.hero{padding:72px 0 40px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:5px 12px;border-radius:999px}
+h1{font-size:clamp(2.1rem,5vw,3.4rem);line-height:1.1;letter-spacing:-.02em;margin:18px 0 16px;font-weight:800}
+h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:1.15rem;color:var(--muted);max-width:640px;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:44px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.stat b{display:block;font-size:1.5rem;letter-spacing:-.01em}
+.stat span{color:var(--muted);font-size:.85rem}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+section{padding:56px 0;scroll-margin-top:60px}
+h2{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.015em;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 28px;max-width:680px}
+
+/* Demo */
+.demo{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:start}
+@media (max-width:900px){.demo{grid-template-columns:1fr}}
+.window{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.titlebar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:.82rem;color:var(--muted)}
+.dots{display:flex;gap:6px;margin-right:6px}
+.dots i{width:11px;height:11px;border-radius:50%;background:#ff5f57}
+.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.titlebar .t{flex:1;text-align:center;margin-right:50px;font-weight:500}
+.pane{padding:18px}
+.row{display:flex;gap:8px}
+.row input[type=text]{flex:1;min-width:0}
+input[type=text],input[type=time],select{font:inherit;font-size:.93rem;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 11px;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.hint{font-size:.8rem;color:var(--muted);margin:8px 0 0;min-height:1.3em}
+.hint.err{color:var(--danger)}
+.hint.ok{color:var(--ok)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 12px}
+.toolbar label.switch{margin-left:auto}
+.chip{font-size:.8rem;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);cursor:pointer;user-select:none}
+.switch input{appearance:none;width:34px;height:20px;border-radius:999px;background:var(--border);position:relative;cursor:pointer;transition:background .15s;margin:0}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{left:16px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;padding:8px 6px;border-bottom:1px solid var(--border)}
+td{padding:9px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+td.dom{font-family:var(--mono);font-size:.85rem;word-break:break-all}
+td.rule{color:var(--muted);font-size:.8rem}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.badge.on{background:var(--danger-soft);color:var(--danger)}
+.badge.off{background:var(--ok-soft);color:var(--ok)}
+.badge.dis{background:var(--surface-2);color:var(--muted)}
+.iconbtn{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:6px;font-size:.85rem}
+.iconbtn:hover{background:var(--surface-2);color:var(--text)}
+.empty{padding:22px;text-align:center;color:var(--muted);font-size:.88rem}
+details.sched{margin-top:12px;font-size:.85rem}
+details.sched summary{cursor:pointer;color:var(--muted)}
+.schedgrid{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.daybox{display:flex;gap:4px}
+.daybox label{display:inline-flex}
+.daybox input{display:none}
+.daybox span{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--border);border-radius:6px;font-size:.75rem;cursor:pointer;user-select:none}
+.daybox input:checked+span{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.browser .urlbar{display:flex;gap:8px;padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--border)}
+.browser .urlbar input{flex:1;min-width:0;font-family:var(--mono);font-size:.85rem}
+.viewport{min-height:300px;display:grid;place-items:center;padding:28px;text-align:center}
+.viewport h3{margin:10px 0 6px;font-size:1.3rem}
+.viewport p{margin:0;color:var(--muted);font-size:.9rem}
+.viewport .big{font-size:2.6rem;line-height:1}
+.viewport.blocked{background:repeating-linear-gradient(-45deg,var(--danger-soft),var(--danger-soft) 14px,transparent 14px,transparent 28px)}
+.viewport.blocked h3{color:var(--danger)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
+.toast{position:fixed;right:20px;bottom:20px;max-width:340px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:12px 14px;font-size:.88rem;display:flex;gap:10px;transform:translateY(140%);transition:transform .3s ease;z-index:50}
+.toast.show{transform:none}
+.toast b{display:block}
+.log{margin-top:12px;font-family:var(--mono);font-size:.75rem;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;height:84px;overflow:auto;white-space:pre-wrap}
+.note{font-size:.82rem;color:var(--muted);margin-top:14px}
+
+/* Feature grid */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:860px){.grid3{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.grid3{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card h3{margin:10px 0 6px;font-size:1.02rem}
+.card p{margin:0;color:var(--muted);font-size:.92rem}
+.ico{width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+
+/* Architecture */
+.arch{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:860px){.arch{grid-template-columns:1fr}}
+.flow{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.flow svg{width:100%;height:auto;display:block}
+.flow svg text{font-family:Inter,sans-serif;fill:var(--text)}
+.flow svg .m{fill:var(--muted)}
+.flow svg .box{fill:var(--surface-2);stroke:var(--border)}
+.flow svg .hl{fill:var(--accent-soft);stroke:var(--accent)}
+.flow svg .bad{fill:var(--danger-soft);stroke:var(--danger)}
+.flow svg .good{fill:var(--ok-soft);stroke:var(--ok)}
+.flow svg .ln{stroke:var(--muted);fill:none;stroke-width:1.5}
+.modules{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.modules div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:11px 16px;border-bottom:1px solid var(--border);font-size:.88rem}
+.modules div:last-child{border-bottom:0}
+.modules code{color:var(--accent)}
+.modules span{color:var(--muted)}
+@media (max-width:480px){.modules div{grid-template-columns:1fr;gap:2px}}
+
+.stack{display:flex;flex-wrap:wrap;gap:8px}
+.stack span{font-size:.85rem;padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+.decisions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+@media (max-width:720px){.decisions{grid-template-columns:1fr}}
+.decisions .card h3{margin-top:0}
+
+pre{background:#11111a;color:#e6e6f0;border-radius:12px;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:.85rem;line-height:1.7;margin:0}
+pre .c{color:#7d7d95}
+footer{border-top:1px solid var(--border);padding:28px 0 40px;color:var(--muted);font-size:.88rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#">
+      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="var(--accent)" stroke-width="3.5"/><line x1="7" y1="25" x2="25" y2="7" stroke="var(--accent)" stroke-width="3.5"/></svg>
+      Website Blocker
+    </a>
+    <div class="navlinks">
+      <a href="#demo" class="keep">Live demo</a>
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#run">Run it</a>
+      <a href="https://github.com/Kumrahul199/Online-website-blocker" class="keep">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">● Python · Tkinter · Networking · 72 tests passing</span>
+    <h1>Block distracting websites.<br><span class="grad">No admin password needed.</span></h1>
+    <p class="lede">A desktop focus tool: paste any URL, click <b>Block</b>, and the site stops loading. It supports schedules, daily time limits, presets and desktop alerts. A local filter proxy does the blocking, so it never has to edit system files.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#demo">▶ Try the live demo</a>
+      <a class="btn btn-ghost" href="https://github.com/Kumrahul199/Online-website-blocker">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View source code
+      </a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>~2,900</b><span>lines of Python</span></div>
+      <div class="stat"><b>72</b><span>automated tests (pytest)</span></div>
+      <div class="stat"><b>3</b><span>OS: macOS · Windows · Linux</span></div>
+      <div class="stat"><b>0</b><span>password prompts</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="demo">
+  <div class="wrap">
+    <h2>Try it in your browser</h2>
+    <p class="sub">This is a working copy of the app's blocking rules, rewritten in JavaScript from <code>config.py</code> and <code>scheduler.py</code>. Block a site on the left, then try to open it in the mock browser on the right. Nothing on your computer changes.</p>
+
+    <div class="demo">
+      <div class="window" aria-label="App window">
+        <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="t">Website Blocker</span></div>
+        <div class="pane">
+          <form id="addForm" class="row" autocomplete="off">
+            <input id="urlIn" type="text" placeholder="Paste a URL or domain, e.g. https://www.youtube.com/watch?v=…" aria-label="URL or domain">
+            <button class="btn btn-primary btn-sm" type="submit">Block</button>
+          </form>
+          <p id="hint" class="hint">Full URLs work: <span class="mono">https://www.YouTube.com/watch?v=1</span> → <span class="mono">youtube.com</span></p>
+
+          <details class="sched" id="schedBox">
+            <summary>Add a schedule or daily limit (optional)</summary>
+            <div class="schedgrid">
+              <label class="switch"><input type="checkbox" id="useSched"> Only between</label>
+              <input type="time" id="sStart" value="09:00" aria-label="Start time">
+              <span style="color:var(--muted)">and</span>
+              <input type="time" id="sEnd" value="17:00" aria-label="End time">
+              <div class="daybox" id="days"></div>
+            </div>
+            <div class="schedgrid">
+              <label class="switch"><input type="checkbox" id="useLimit"> Daily limit</label>
+              <select id="limitMin" aria-label="Daily limit minutes"><option>1</option><option selected>15</option><option>30</option><option>60</option></select>
+              <span style="color:var(--muted)">minutes</span>
+            </div>
+          </details>
+
+          <div class="toolbar">
+            <span style="font-size:.8rem;color:var(--muted)">Presets:</span>
+            <span id="presets"></span>
+            <label class="switch"><input type="checkbox" id="masterSw" checked> Blocking enabled</label>
+          </div>
+
+          <table>
+            <thead><tr><th>Site</th><th>Rule</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list"></tbody>
+          </table>
+          <div class="log" id="log" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="window browser" aria-label="Mock browser">
+        <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="t">Browser</span></div>
+        <form class="urlbar" id="goForm" autocomplete="off">
+          <input id="goIn" type="text" value="https://www.youtube.com/" aria-label="Address">
+          <button class="btn btn-ghost btn-sm" type="submit">Go</button>
+        </form>
+        <div class="viewport" id="view">
+          <div>
+            <div class="big">🌐</div>
+            <h3>Type an address and press Go</h3>
+            <p>Blocked sites (and their subdomains) show the app's block page.</p>
+            <div class="quick" id="quick"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note">The real app blocks traffic for every browser on the computer: it runs a filter proxy on <code>127.0.0.1</code> and points the operating system's auto-proxy (PAC) setting at it.</p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Features</h2>
+    <p class="sub">Built to be a focus tool you would actually keep using.</p>
+    <div class="grid3">
+      <div class="card"><div class="ico">⌘V</div><h3>Paste to block</h3><p>Paste any URL. The app strips the scheme, path, port, login part and <code>www.</code>, checks the hostname and blocks the domain along with every subdomain.</p></div>
+      <div class="card"><div class="ico">🕘</div><h3>Schedules</h3><p>Block only during set hours on chosen days. Overnight windows such as 22:00–06:00 count toward the day they started on.</p></div>
+      <div class="card"><div class="ico">⏳</div><h3>Daily time limits</h3><p>Start an allowance, and the minutes you use count down. When they run out the site is blocked again. Limits reset each day.</p></div>
+      <div class="card"><div class="ico">🔔</div><h3>Notifications</h3><p>Desktop alerts when you open a blocked site or your time is nearly up. Uses native fallbacks on each OS (osascript, notify-send, PowerShell), with rate limiting.</p></div>
+      <div class="card"><div class="ico">📦</div><h3>Presets & import/export</h3><p>Ready-made lists (Social, Video, News, Gaming, Work focus), your own saved presets, and JSON import/export so a team can share one list.</p></div>
+      <div class="card"><div class="ico">🛡️</div><h3>Safe by design</h3><p>Settings are saved atomically, so a crash can't half-write the file. A corrupt settings file is moved aside instead of crashing the app. Your previous proxy settings are put back when you quit.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Most blockers edit <code>/etc/hosts</code>, which needs administrator rights. This one runs a small proxy server instead and only sends the blocked domains through it.</p>
+    <div class="arch">
+      <div class="flow">
+        <svg viewBox="0 0 460 300" role="img" aria-label="Request flow: the browser asks the PAC file; blocked hosts go to the local proxy which returns a block page; other hosts go direct to the internet.">
+          <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+          <rect class="box" x="20" y="20" width="130" height="50" rx="10"/>
+          <text x="85" y="50" text-anchor="middle" font-size="14" font-weight="600">Browser</text>
+          <rect class="hl" x="250" y="20" width="190" height="50" rx="10"/>
+          <text x="345" y="42" text-anchor="middle" font-size="13" font-weight="600">PAC file (system setting)</text>
+          <text class="m" x="345" y="59" text-anchor="middle" font-size="11">"Is this host on the list?"</text>
+          <path class="ln" d="M150 45H246" marker-end="url(#a)"/>
+          <path class="ln" d="M300 70V130H140V166" marker-end="url(#a)"/>
+          <path class="ln" d="M390 70V166" marker-end="url(#a)"/>
+          <text class="m" x="215" y="124" font-size="11" text-anchor="middle">blocked</text>
+          <text class="m" x="400" y="124" font-size="11">other sites</text>
+          <rect class="bad" x="40" y="170" width="200" height="60" rx="10"/>
+          <text x="140" y="194" text-anchor="middle" font-size="13" font-weight="600">Local proxy 127.0.0.1</text>
+          <text class="m" x="140" y="213" text-anchor="middle" font-size="11">HTTP → "Site blocked" page</text>
+          <text class="m" x="140" y="226" text-anchor="middle" font-size="11">HTTPS CONNECT → refused</text>
+          <rect class="good" x="300" y="170" width="140" height="60" rx="10"/>
+          <text x="370" y="196" text-anchor="middle" font-size="13" font-weight="600">DIRECT</text>
+          <text class="m" x="370" y="214" text-anchor="middle" font-size="11">normal internet</text>
+          <text class="m" x="230" y="275" text-anchor="middle" font-size="11">Only blocked domains ever touch the proxy, so normal browsing stays fast.</text>
+        </svg>
+      </div>
+      <div class="modules">
+        <div><code>proxy.py</code><span>Threaded HTTP/CONNECT filter proxy and PAC file server</span></div>
+        <div><code>system_proxy.py</code><span>Turns the OS auto-proxy on and off (macOS / Windows / GNOME) and restores the old settings</span></div>
+        <div><code>scheduler.py</code><span>Pure functions with an injectable clock that decide what is blocked right now</span></div>
+        <div><code>controller.py</code><span>Ties settings, backend, limits and alerts together. No GUI code, so it can be unit-tested</span></div>
+        <div><code>config.py</code><span>Data model, domain validation, presets, atomic JSON storage</span></div>
+        <div><code>hosts.py</code><span>Optional hosts-file backend that only edits its own marked section</span></div>
+        <div><code>notifier.py</code><span>Cross-platform notifications with fallbacks and rate limiting</span></div>
+        <div><code>gui.py</code><span>Tkinter interface</span></div>
+      </div>
+    </div>
+
+    <div class="decisions">
+      <div class="card"><h3>Engineering decisions</h3><p>I kept the logic separate from the interface: the scheduler is pure functions and the controller has no Tkinter code, so 72 tests cover the core without opening a window. Blocking backends are interchangeable (proxy or hosts file) behind one interface.</p></div>
+      <div class="card"><h3>Testing & CI</h3><p>The tests use temporary files and a real local proxy on a free port. They never touch the real system proxy or hosts file. GitHub Actions runs the suite on every push.</p></div>
+    </div>
+
+    <h3 style="margin:32px 0 12px;font-size:1rem">Tech stack</h3>
+    <div class="stack"><span>Python 3.9+</span><span>Tkinter</span><span>sockets & threading</span><span>HTTP proxy / PAC</span><span>dataclasses</span><span>pytest</span><span>GitHub Actions</span><span>macOS · Windows · Linux</span></div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <h2>Run it yourself</h2>
+    <p class="sub">The full app runs on your own computer. Demo mode keeps your system proxy settings unchanged.</p>
+<pre><span class="c"># clone and install</span>
+git clone https://github.com/Kumrahul199/Online-website-blocker.git
+cd Online-website-blocker
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+<span class="c"># safe demo: real app window and proxy, system settings unchanged</span>
+python -m blocker --demo
+
+<span class="c"># run the tests</span>
+pip install -r requirements-dev.txt && python -m pytest</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Built by <b>Rahul Kumar</b> · MIT License</span>
+    <span><a href="https://github.com/Kumrahul199/Online-website-blocker">github.com/Kumrahul199/Online-website-blocker</a></span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"><span>🔔</span><div><b id="toastT"></b><span id="toastB"></span></div></div>
+
+<script>
+(() => {
+  // In-page links (#demo, #features, ...): scroll in JS so they work everywhere,
+  // including previews that load the page from a data: or file: URL.
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = a.getAttribute("href").slice(1);
+    e.preventDefault();
+    if (!id) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    try { if (location.protocol.startsWith("http")) history.replaceState(null, "", "#" + id); } catch {}
+  });
+
+  // ---- Ported from blocker/config.py ----
+  const LABEL = "(?!-)[a-z0-9-]{1,63}(?<!-)";
+  const DOMAIN_RE = new RegExp(`^(?:${LABEL}\\.)+[a-z]{2,63}$`);
+  function normalizeDomain(raw) {
+    let v = (raw || "").trim().toLowerCase();
+    v = v.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+    v = v.split("/")[0].split("?")[0].split("#")[0];
+    v = v.split("@").pop();
+    v = v.split(":")[0];
+    v = v.replace(/\.+$/, "");
+    if (v.startsWith("www.")) v = v.slice(4);
+    if (!v || !DOMAIN_RE.test(v)) throw new Error(`'${(raw||"").trim()}' is not a valid website domain`);
+    return v;
+  }
+  const PRESETS = {
+    "Social media": ["facebook.com","instagram.com","twitter.com","x.com","tiktok.com","reddit.com","snapchat.com","linkedin.com"],
+    "Video & streaming": ["youtube.com","netflix.com","twitch.tv","primevideo.com","hotstar.com"],
+    "News": ["news.google.com","cnn.com","bbc.com","ndtv.com","timesofindia.indiatimes.com"],
+    "Gaming": ["store.steampowered.com","epicgames.com","roblox.com","miniclip.com"],
+  };
+  const toMin = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
+  const weekday = d => (d.getDay() + 6) % 7; // Monday = 0, like Python
+
+  // ---- Ported from blocker/scheduler.py ----
+  function inSchedule(s, now) {
+    const start = toMin(s.start), end = toMin(s.end), minute = now.getHours()*60 + now.getMinutes();
+    if (start < end) return s.days.includes(weekday(now)) && start <= minute && minute < end;
+    if (minute >= start) return s.days.includes(weekday(now));
+    if (minute < end) return s.days.includes((weekday(now) + 6) % 7);
+    return false;
+  }
+  function shouldBlock(site, now) {
+    if (!site.enabled) return false;
+    if (site.schedule && !inSchedule(site.schedule, now)) return false;
+    if (site.limit != null && site.allowance) return site.used >= site.limit;
+    return true;
+  }
+  function describe(site) {
+    const parts = [];
+    if (site.schedule) {
+      const d = [0,1,2,3,4,5,6].map(i => site.schedule.days.includes(i) ? "MTWTFSS"[i] : "-").join("");
+      parts.push(`${site.schedule.start}–${site.schedule.end} ${d}`);
+    } else parts.push("Always");
+    if (site.limit != null) parts.push(`${site.limit} min/day`);
+    return parts.join(", ");
+  }
+
+  // ---- Demo state ----
+  const $ = id => document.getElementById(id);
+  const state = { enabled: true, sites: [] };
+  const findSite = host => state.sites.find(s => host === s.domain || host.endsWith("." + s.domain));
+  const isBlocked = host => { if (!state.enabled) return false; const s = findSite(host); return !!s && shouldBlock(s, new Date()); };
+
+  function log(msg) {
+    const t = new Date().toTimeString().slice(0,8);
+    const el = $("log"); el.textContent += `[${t}] ${msg}\n`; el.scrollTop = el.scrollHeight;
+  }
+  let toastTimer;
+  function toast(title, body) {
+    $("toastT").textContent = title; $("toastB").textContent = body;
+    $("toast").classList.add("show"); clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 3200);
+  }
+  function hint(msg, cls = "") { const h = $("hint"); h.textContent = msg; h.className = "hint " + cls; }
+
+  function addSite(domain, opts = {}) {
+    if (state.sites.some(s => s.domain === domain)) return false;
+    state.sites.push({ domain, enabled: true, schedule: opts.schedule || null, limit: opts.limit ?? null, used: 0, allowance: false });
+    return true;
+  }
+
+  function render() {
+    const tb = $("list"); tb.innerHTML = "";
+    if (!state.sites.length) { tb.innerHTML = `<tr><td colspan="4" class="empty">No sites yet. Paste a URL above or pick a preset.</td></tr>`; }
+    const now = new Date();
+    for (const s of state.sites) {
+      const tr = document.createElement("tr");
+      const on = state.enabled && shouldBlock(s, now);
+      let badge = !s.enabled ? `<span class="badge dis">Disabled</span>` : on ? `<span class="badge on">Blocked</span>` : `<span class="badge off">Allowed</span>`;
+      let extra = "";
+      if (s.limit != null && s.enabled) {
+        const left = Math.max(0, s.limit - s.used);
+        extra = s.allowance ? ` <span class="mono" style="font-size:.72rem;color:var(--warn)">${left.toFixed(1)}m left</span>`
+          : (left > 0 ? ` <button class="iconbtn" data-act="allow" title="Start allowance">▶ allowance</button>` : "");
+      }
+      tr.innerHTML = `<td class="dom"></td><td class="rule"></td><td>${badge}${extra}</td>
+        <td style="white-space:nowrap;text-align:right"><button class="iconbtn" data-act="toggle" title="${s.enabled ? "Disable" : "Enable"}">${s.enabled ? "⏸" : "▶"}</button><button class="iconbtn" data-act="del" title="Remove">✕</button></td>`;
+      tr.querySelector(".dom").textContent = s.domain;
+      tr.querySelector(".rule").textContent = describe(s);
+      tr.dataset.domain = s.domain;
+      tb.appendChild(tr);
+    }
+  }
+
+  // Day pickers
+  "MTWTFSS".split("").forEach((d, i) => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" value="${i}" ${i < 5 ? "checked" : ""}><span>${d}</span>`;
+    $("days").appendChild(l);
+  });
+
+  // Presets
+  for (const name of [...Object.keys(PRESETS), "Work focus"]) {
+    const b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = name;
+    b.onclick = () => {
+      const list = name === "Work focus" ? [...new Set(Object.values(PRESETS).flat())].sort() : PRESETS[name];
+      const n = list.filter(d => addSite(d)).length;
+      log(`Preset "${name}": added ${n} site(s)`);
+      hint(n ? `Added ${n} site(s) from "${name}".` : `Everything in "${name}" is already on the list.`, "ok");
+      render(); refreshView();
+    };
+    $("presets").appendChild(b); $("presets").append(" ");
+  }
+
+  $("addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    let d;
+    try { d = normalizeDomain($("urlIn").value); }
+    catch (err) { hint(err.message, "err"); return; }
+    const opts = {};
+    if ($("useSched").checked) {
+      const days = [...$("days").querySelectorAll("input:checked")].map(i => +i.value);
+      if (!days.length) { hint("Pick at least one day for the schedule.", "err"); return; }
+      if ($("sStart").value === $("sEnd").value) { hint("Start and end time must differ.", "err"); return; }
+      opts.schedule = { start: $("sStart").value, end: $("sEnd").value, days };
+    }
+    if ($("useLimit").checked) opts.limit = +$("limitMin").value;
+    if (!addSite(d, opts)) { hint(`${d} is already on the list.`, "err"); return; }
+    hint(`Blocked ${d} (and all its subdomains).`, "ok");
+    log(`Blocked ${d}${opts.schedule || opts.limit ? " — " + describe(state.sites.at(-1)) : ""}`);
+    $("urlIn").value = ""; render(); refreshView();
+  });
+
+  $("list").addEventListener("click", e => {
+    const btn = e.target.closest("button"); if (!btn) return;
+    const dom = btn.closest("tr").dataset.domain; const s = state.sites.find(x => x.domain === dom);
+    if (btn.dataset.act === "del") { state.sites = state.sites.filter(x => x !== s); log(`Removed ${dom}`); }
+    if (btn.dataset.act === "toggle") { s.enabled = !s.enabled; log(`${s.enabled ? "Enabled" : "Disabled"} ${dom}`); }
+    if (btn.dataset.act === "allow") { s.allowance = true; log(`Allowance started for ${dom}. Demo clock runs 60x faster`); }
+    render(); refreshView();
+  });
+
+  $("masterSw").addEventListener("change", e => { state.enabled = e.target.checked; log(`Blocking ${state.enabled ? "enabled" : "disabled"}`); render(); refreshView(); });
+
+  // Mock browser
+  let current = null;
+  function visit(raw) {
+    let host;
+    try { host = normalizeDomain(raw); } catch { host = null; }
+    const v = $("view");
+    if (!host) { v.className = "viewport"; v.innerHTML = `<div><div class="big">⚠️</div><h3>Can't reach that address</h3><p>Try something like youtube.com</p></div>`; current = null; return; }
+    current = host;
+    let shown = raw.trim(); if (!/^[a-z]+:\/\//i.test(shown)) shown = "https://" + shown;
+    if (isBlocked(host)) {
+      v.className = "viewport blocked";
+      v.innerHTML = `<div><div class="big">⛔</div><h3>Site blocked</h3><p><span class="mono"></span> is on your block list.</p><p style="margin-top:6px">Website Blocker · stay focused</p></div>`;
+      v.querySelector(".mono").textContent = host;
+      toast("Blocked site", `${host} was blocked.`);
+      log(`Visit attempt blocked: ${host}`);
+      const s = findSite(host); if (s) s.lastNotify = Date.now();
+    } else {
+      v.className = "viewport";
+      v.innerHTML = `<div><div class="big">✅</div><h3></h3><p>Loaded normally (DIRECT, didn't go through the proxy).</p><div class="quick" id="quick"></div></div>`;
+      v.querySelector("h3").textContent = host;
+      fillQuick();
+    }
+  }
+  function refreshView() { if (current) { const blocked = isBlocked(current); const shownBlocked = $("view").classList.contains("blocked"); if (blocked !== shownBlocked) visit(current); } }
+  function fillQuick() {
+    const q = document.getElementById("quick"); if (!q) return; q.innerHTML = "";
+    ["youtube.com","m.youtube.com","instagram.com","github.com","wikipedia.org"].forEach(h => {
+      const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = h;
+      b.onclick = () => { $("goIn").value = "https://" + h + "/"; visit(h); };
+      q.appendChild(b);
+    });
+  }
+  $("goForm").addEventListener("submit", e => { e.preventDefault(); visit($("goIn").value); });
+  fillQuick();
+
+  // Allowance countdown (demo clock: 1 real second = 1 minute)
+  setInterval(() => {
+    let changed = false;
+    for (const s of state.sites) {
+      if (!s.allowance || s.used >= s.limit) continue;
+      s.used = Math.min(s.limit, s.used + 1); changed = true;
+      const left = s.limit - s.used;
+      if (left === 1) toast("Time almost up", `1 minute left on ${s.domain} today.`);
+      if (left <= 0) { toast("Daily limit reached", `${s.domain} is blocked again until tomorrow.`); log(`Limit reached: ${s.domain} blocked again`); s.allowance = false; }
+    }
+    if (changed) { render(); refreshView(); }
+  }, 1000);
+  // Schedules can flip as the real clock passes a boundary
+  setInterval(() => { render(); refreshView(); }, 30000);
+
+  addSite("youtube.com");
+  log("App started. Proxy on 127.0.0.1, PAC set (simulated)");
+  log("Blocked youtube.com");
+  render();
+})();
+</script>
+</body>
+</html>
